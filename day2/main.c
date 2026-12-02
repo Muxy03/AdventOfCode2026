@@ -3,7 +3,7 @@
 
 typedef enum { r = 0, o = 1, y = 2, g = 3, b = 4, v = 5 } Color;
 
-Color get_color(char c) {
+static int get_color(int c) {
   switch (c) {
   case 'r':
     return r;
@@ -22,35 +22,37 @@ Color get_color(char c) {
   }
 }
 
-int main(int argc, char **argv) {
+static int step_cost(int from, int to) {
+  int d = (to - from + 6) % 6;
+  return d == 0 ? 6 : d;
+}
 
-  // FILE *f = fopen("test.txt", "r");
-  FILE *f = fopen("input.txt", "r");
+int main(int argc, char **argv) {
+  const char *path = argc > 1 ? argv[1] : "input.txt";
+  FILE *f = fopen(path, "r");
   if (f == NULL) {
     perror("fopen");
     return 1;
   }
 
-  size_t res = 0;
-  char c = '\0';
-  Color current = r;
+  int res = 0;
+  int c;
+  int current = r;
 
   while ((c = fgetc(f)) != EOF) {
     if (c == '\n' || c == ' ')
       continue;
 
-    Color target = get_color(c);
+    int target = get_color(c);
+    if (target < 0)
+      continue;
 
-    int d = (target - current + 6) % 6;
-    if (d == 0)
-      d = 6;
-
-    res += d;
+    res += step_cost(current, target);
     current = target;
   }
 
-  printf("%zu\n", res);
-  
+  printf("%d\n", res);
+
   res = 0;
   current = r;
   rewind(f);
@@ -61,8 +63,8 @@ int main(int argc, char **argv) {
     if (c == '\n' || c == ' ')
       continue;
 
-    Color target = get_color(c);
-    if (target < r || target > v)
+    int target = get_color(c);
+    if (target < 0)
       continue;
 
     freq[target]++;
@@ -72,18 +74,16 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 6; i++)
     n += freq[i];
 
+  // Greedily place remaining colors to maximize total step cost.
   for (size_t i = 0; i < n; i++) {
     int best_distance = 0;
-    Color best_color = r;
+    int best_color = r;
 
     for (int j = 0; j < 6; j++) {
       if (freq[j] == 0)
         continue;
 
-      int d = (j - current + 6) % 6;
-      if (d == 0)
-        d = 6;
-
+      int d = step_cost(current, j);
       if (d > best_distance) {
         best_distance = d;
         best_color = j;
@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
     current = best_color;
   }
 
-  printf("%zu\n", res);
+  printf("%d\n", res);
 
   fclose(f);
   return 0;
