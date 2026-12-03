@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,7 +12,7 @@ typedef struct {
   int c;
 } Point;
 
-static char grid[MAX_ROWS][MAX_COLS + 1];
+static char grid[MAX_ROWS][MAX_COLS + 2];
 static Point trees[MAX_TREES];
 
 int main(int argc, char **argv) {
@@ -27,25 +28,54 @@ int main(int argc, char **argv) {
   int tree_count = 0;
 
   // Read the grid
-  while (rows < MAX_ROWS && fscanf(f, "%1000s", grid[rows]) == 1) {
+  while (rows < MAX_ROWS && fgets(grid[rows], (int)sizeof(grid[rows]), f) != NULL) {
+    size_t len = strcspn(grid[rows], "\r\n");
+    bool had_nl = grid[rows][len] != '\0';
+    grid[rows][len] = '\0';
 
-    int len = strlen(grid[rows]);
+    if (!had_nl && !feof(f)) {
+      fprintf(stderr, "line too long\n");
+      fclose(f);
+      return 1;
+    }
+    if (len == 0)
+      continue;
+
+    if ((int)len > MAX_COLS) {
+      fprintf(stderr, "line too long\n");
+      fclose(f);
+      return 1;
+    }
 
     if (rows == 0) {
-      cols = len;
-    } else if (len != cols) {
+      cols = (int)len;
+    } else if ((int)len != cols) {
       fprintf(stderr, "Invalid grid dimensions\n");
       fclose(f);
       return 1;
     }
 
-    for (int c = 0; c < len; c++) {
+    for (int c = 0; c < cols; c++) {
       if (grid[rows][c] == '#') {
+        if (tree_count >= MAX_TREES) {
+          fprintf(stderr, "too many trees\n");
+          fclose(f);
+          return 1;
+        }
         trees[tree_count++] = (Point){rows, c};
       }
     }
 
     rows++;
+  }
+
+  if (rows == MAX_ROWS) {
+    int extra = fgetc(f);
+    if (extra != EOF) {
+      fprintf(stderr, "too many rows\n");
+      fclose(f);
+      return 1;
+    }
   }
 
   fclose(f);
@@ -100,7 +130,7 @@ int main(int argc, char **argv) {
 
       int abs_dy = abs(dy);
 
-      // Select only one diagonal per square
+      // Pick one canonical diagonal per square to avoid 4x counting.
       if (dx < abs_dy || (dx == abs_dy && dy < 0))
         continue;
 
