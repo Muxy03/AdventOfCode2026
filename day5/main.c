@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -134,8 +133,6 @@ ll apply_button(ll n, Button btn) {
 
     return n;
 }
-
-  // ---------------- PART ONE ----------------
 
 int contains(const Numbers *numbers, ll value) {
     for (size_t i = 0; i < numbers->count; i++) {
